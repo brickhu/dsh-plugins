@@ -5,7 +5,7 @@
  * inside `@asset <name>` blocks. This module compares those copies against the
  * library version, so the panel can show a real diff (and push it in one step).
  */
-import { walkProject, SCAN_FILE } from './assets.js'
+import { walkProject, SCAN_FILE, isGeneratedSource } from './assets.js'
 import { LIB_DIR } from './store.js'
 import { normalizeSvg } from './svg.js'
 import { dataUriBlocks, countBlob, encodeLike } from './datauri.js'
@@ -19,7 +19,7 @@ export { signature, bodySignature, shapeSignature, svgBlocks, splitSvg } from '.
  * out of the attribute objects instead.
  */
 /** Files scanned for icon shapes, and the folders that never ship UI. */
-const UI_SOURCE = /\.(?:tsx?|jsx?|vue|svelte|astro|html|svg)$/iu
+const UI_SOURCE = /\.(?:tsx?|jsx?|vue|svelte|astro|html|wxml|svg)$/iu
 const NON_UI_SEGMENT = /^(?:test|tests|fixtures|mocks|stories|docs)$/iu
 
 export function isUiSource(file) {
@@ -36,7 +36,7 @@ export function isUiSource(file) {
  * behind the caller's back. Reading them is the only way to see an icon that was
  * inlined by a build step or a CSS author instead of a component.
  */
-const STYLE_SOURCE = /\.(?:css|scss|sass|less|styl)$/iu
+const STYLE_SOURCE = /\.(?:css|scss|sass|less|styl|wxss)$/iu
 
 export function isStyleSource(file) {
 	const normalized = String(file || '').replace(/\\/gu, '/')
@@ -96,6 +96,7 @@ export async function findShapePointers(io, svg, { exclude = [], stats = null } 
 			continue
 		}
 		if (text === null) continue
+		if (isGeneratedSource(text)) continue
 		if (!style && !text.includes('<svg') && !/h\(\s*['"]svg['"]/u.test(text) && !/\bmarkup\s*:/u.test(text) && !/['"`][Mm][^'"`\n]{12,}[Zz]['"`]/u.test(text) && !text.includes('data:image/')) continue
 		if (!style && file.toLowerCase().endsWith('.svg')) {
 			if (shapeSignature(text) === wanted) pointers.push({ file, kind: 'file', index: 0, line: 1 })
@@ -187,6 +188,7 @@ export async function pushShapePointers(io, svg, pointers = []) {
 			continue
 		}
 		if (text === null) continue
+		if (isGeneratedSource(text)) continue
 		// Encoded copies are rewritten first, in place: replacing one blob keeps
 		// every other offset in the file valid for the branches below.
 		const uriTargets = list.filter((pointer) => pointer.kind === 'datauri')
@@ -367,6 +369,7 @@ export async function readDerivations(io, pointers = [], iconSvg = '') {
 		} catch (_error) {
 			text = null
 		}
+		if (text !== null && isGeneratedSource(text)) continue
 		const isFile = file.toLowerCase().endsWith('.svg')
 		const blocks = text === null || isFile ? null : svgBlocks(text)
 		const calls = text === null ? [] : jsxSvgBlocks(text)
@@ -421,7 +424,7 @@ function displayPreview(text) {
 export async function scanCodeShapes(io, { exclude = [] } = {}) {
 	const files = []
 	try {
-		await walkProject(io, '', files, { files: 0 }, [...exclude, LIB_DIR])
+		await walkProject(io, '', files, { files: 0 }, [...exclude, LIB_DIR], SCAN_FILE)
 	} catch (_error) {
 		return []
 	}
@@ -440,6 +443,7 @@ export async function scanCodeShapes(io, { exclude = [] } = {}) {
 			continue
 		}
 		if (text === null) continue
+		if (isGeneratedSource(text)) continue
 		if (!text.includes('<svg') && !/h\(\s*['"]svg['"]/u.test(text) && !/\bmarkup\s*:/u.test(text) && !/['"`][Mm][^'"`\n]{12,}[Zz]['"`]/u.test(text)) continue
 		const isFile = file.toLowerCase().endsWith('.svg')
 		const blocks = isFile ? [{ start: 0, end: text.length, text, kind: 'file' }] : [

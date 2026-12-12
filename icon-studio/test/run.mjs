@@ -344,6 +344,8 @@ async function main() {
 			'fixtures/icon.svg': svg,
 		})
 		assert.equal(isUiSource('src/App.tsx'), true)
+		assert.equal(isUiSource('src/pages/home.wxml'), true)
+		assert.equal(isStyleSource('src/icons.wxss'), true)
 		assert.equal(isUiSource('test/Icon.test.tsx'), false)
 		assert.equal(isUiSource('docs/demo.html'), false)
 		assert.equal(isUiSource('fixtures/icon.svg'), false)
@@ -2291,6 +2293,34 @@ export const B = () => h('svg', { viewBox: '0 0 24 24', fill: 'none' }, h('path'
 		assert.deepEqual(pointers.map((pointer) => `${pointer.kind}:${pointer.file}`), ['datauri:styles/icons.css'])
 		assert.equal(isStyleSource('styles/icons.css'), true)
 		assert.equal(isUiSource('styles/icons.css'), false)
+	})
+
+	await test('a mini-program page and its mask stylesheet are ordinary sources', async () => {
+		const io = memIo({
+			'package.json': '{}',
+			'apps/mini/pages/index.wxml': `<view class="page">${star24}</view>`,
+			'apps/mini/src/icons.wxss': `.ui-icon-box{-webkit-mask-image:url("${blobUri(box24)}")}`,
+		})
+		const groups = await scanCodeShapes(io)
+		assert.ok(groups.some((group) => group.sites.some((site) => site.file === 'apps/mini/pages/index.wxml')), 'an inline svg in a .wxml page is a candidate')
+		const pointers = await findShapePointers(io, normalizeSvg(box24).svg)
+		assert.deepEqual(pointers.map((pointer) => `${pointer.kind}:${pointer.file}`), ['datauri:apps/mini/src/icons.wxss'], 'a .wxss mask copy is a data-URI site')
+	})
+
+	await test('a generated file is never a site to rewrite', async () => {
+		const header = '/* 自动生成，请勿手改 —— 重新生成：node tools/icons/build.mjs */\n'
+		const body = `.ui-icon-box{-webkit-mask-image:url("${blobUri(box24)}")}`
+		const io = memIo({
+			'package.json': '{}',
+			'apps/mini/src/icons.wxss': header + body,
+			'apps/mini/src/list.wxml': `<!-- auto-generated, do not edit -->\n<view>${box24}</view>`,
+		})
+		assert.equal((await findShapePointers(io, normalizeSvg(box24).svg)).length, 0, 'no derivation points into build output')
+		assert.equal((await scanCodeShapes(io)).length, 0, 'nor is build output offered as a new icon')
+		const next = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M5 5h14v14H5z" fill="currentColor"/></svg>'
+		const pushed = await pushShapePointers(io, next, [{ file: 'apps/mini/src/icons.wxss', kind: 'datauri', index: 0, line: 1 }])
+		assert.equal(pushed.rewritten, 0, 'a recorded pointer cannot rewrite build output either')
+		assert.equal(io.files.get('apps/mini/src/icons.wxss'), header + body, 'the file is byte-identical')
 	})
 
 	await test('a percent-encoded data URI is decoded too', async () => {

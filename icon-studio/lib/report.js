@@ -9,7 +9,7 @@
  * It is deliberately read-only. Findings are counted, never repaired: repairing
  * is the panel's job, where the user can see a diff and uncheck a site.
  */
-import { walkProject, SCAN_FILE } from './assets.js'
+import { walkProject, SCAN_FILE, isGeneratedSource } from './assets.js'
 import { LIB_DIR } from './store.js'
 import { shapeSignature, isIconCandidate, svgBlocks, jsxSvgBlocks, markupBlocks, pathLiterals, quotedRanges } from './shape.js'
 import { dataUriBlocks } from './datauri.js'
@@ -50,6 +50,9 @@ export async function scanSites(io, { exclude = [], maxFiles = 4000 } = {}) {
 			continue
 		}
 		if (text === null) continue
+		// A generated file is build output: reporting it as a site would send the
+		// panel to rewrite something the next build overwrites.
+		if (isGeneratedSource(text)) continue
 		const isFile = file.toLowerCase().endsWith('.svg')
 		if (isFile) {
 			sites.push({ file, kind: 'file', index: 0, line: 1, signature: shapeSignature(text), text, candidate: isIconCandidate(text) })

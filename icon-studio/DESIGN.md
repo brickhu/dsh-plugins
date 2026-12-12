@@ -144,7 +144,11 @@ iconmcp-generic:trash   # IconMCP：前缀带集合
 - 扫描只收**方形画框**：`viewBox` 宽高相等（或 `width`=`height`）才算数；宽高不等、
   以及没声明画布的 SVG（隐式 300×150）一律不提供，被排除的数量显示在扫描页。
 - 扫描与重写只覆盖 vibe-coding 的 UI 源码（`.tsx` `.jsx` `.vue` `.svelte` `.astro` `.html`
-  `.svg`）；`test/`、`fixtures/`、`mocks/`、`stories/`、`docs/`、`*.test.*` 一律排除。
+  `.wxml` `.svg`）；样式表（`.css` `.scss` `.sass` `.less` `.styl` `.wxss`）只读不写，
+  用来识别 `mask-image` 里的 data URI 拷贝；`test/`、`fixtures/`、`mocks/`、`stories/`、
+  `docs/`、`*.test.*` 一律排除。
+- 文件头声明「自动生成 / 请勿手改」的产物不算站点：它由生成器从本库写出，下一次构建就会
+  覆盖，记成派生只会让面板指错地方。
 - 判定按几何签名（形状），不是字节：重排格式、换缩进不算差异。
 
 ## AI 生成：一条提示词，一张草稿

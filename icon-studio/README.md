@@ -72,6 +72,7 @@ Quit and reopen DSH afterwards, as above.
 | find an icon | search at the top of the panel (matches name and application rule) |
 | edit an icon | open it → replace the SVG, edit name / application rule → Save; every derivation updates while keeping its own colour and stroke width |
 | see the derivations | **Derivations** in the detail meta: one thumbnail per real site plus its location |
+| use icons in a WeChat mini-program | `.wxml` pages and `.wxss` mask stylesheets are scanned like any other UI source; a file whose header says it is generated is left alone |
 | delete an icon | card `⋯` → Delete; it warns how many sites would break |
 | update the plugin | When a newer release exists, **Update x.y.z** appears next to the version in the panel footer; clicking it opens this plugin's page in the Plugins panel |
 
